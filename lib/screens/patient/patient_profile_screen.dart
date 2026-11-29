@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../models/patient.dart';
+import '../../database/database_helper.dart';
 
 class PatientProfileScreen extends StatefulWidget {
   const PatientProfileScreen({super.key});
@@ -21,7 +23,48 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   String? selectedGender;
   String? selectedBloodGroup;
 
+  int? _patientId;
+  bool _isSaving = false;
+
   final Color primaryColor = const Color(0xFF245B4A);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPatientProfile();
+  }
+
+  // Load the latest patient profile from SQLite.
+  Future<void> _loadPatientProfile() async {
+    try {
+      final patientData = await DatabaseHelper.instance.getLatestPatient();
+
+      if (!mounted || patientData == null) return;
+
+      final patient = Patient.fromMap(patientData);
+
+      setState(() {
+        _patientId = patient.id;
+
+        _nameController.text = patient.name;
+        _dobController.text = patient.dateOfBirth;
+        _phoneController.text = patient.phone;
+        _emailController.text = patient.email;
+        _allergiesController.text = patient.allergies;
+        _conditionsController.text = patient.medicalConditions;
+        _emergencyController.text = patient.emergencyContact;
+
+        selectedGender = patient.gender;
+        selectedBloodGroup = patient.bloodGroup;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error loading profile: $e')));
+    }
+  }
 
   @override
   void dispose() {
@@ -62,8 +105,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       ),
     );
 
-    if (!mounted) return;
-    if (selectedYear == null) return;
+    if (!mounted || selectedYear == null) return;
 
     // Step 2: Select month
     final months = [
@@ -103,8 +145,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       ),
     );
 
-    if (!mounted) return;
-    if (selectedMonth == null) return;
+    if (!mounted || selectedMonth == null) return;
 
     // Step 3: Select day
     final firstDay = DateTime(selectedYear, selectedMonth, 1);
@@ -179,6 +220,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: DropdownButtonFormField<String>(
+        key: ValueKey('$label-$value'),
         initialValue: value,
         validator: (value) {
           if (value == null || value.isEmpty) {
@@ -215,14 +257,57 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     );
   }
 
-  // Validate and submit profile
-  void _saveProfile() {
-    if (_formKey.currentState!.validate()) {
+  // Save or update patient profile
+  Future<void> _saveProfile() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    final patient = Patient(
+      id: _patientId,
+      name: _nameController.text.trim(),
+      dateOfBirth: _dobController.text.trim(),
+      gender: selectedGender!,
+      bloodGroup: selectedBloodGroup!,
+      phone: _phoneController.text.trim(),
+      email: _emailController.text.trim(),
+      allergies: _allergiesController.text.trim(),
+      medicalConditions: _conditionsController.text.trim(),
+      emergencyContact: _emergencyController.text.trim(),
+    );
+
+    try {
+      final patientData = patient.toMap()..remove('id');
+
+      if (_patientId == null) {
+        // Insert a new patient.
+        _patientId = await DatabaseHelper.instance.insertPatient(patientData);
+      } else {
+        // Update the existing patient.
+        await DatabaseHelper.instance.updatePatient(_patientId!, patientData);
+      }
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Patient profile validated successfully!'),
-        ),
+        const SnackBar(content: Text('Patient profile saved successfully!')),
       );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error saving profile: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
   }
 
@@ -355,7 +440,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: _saveProfile,
+                  onPressed: _isSaving ? null : _saveProfile,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColor,
                     foregroundColor: Colors.white,
@@ -363,10 +448,15 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
-                    'Save Patient Profile',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
+                  child: _isSaving
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                          'Save Patient Profile',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
 
