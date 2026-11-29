@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../patient/patient_profile_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -67,6 +68,67 @@ class DashboardScreen extends StatelessWidget {
                     style: TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                 ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Patient Profile Card
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const PatientProfileScreen(),
+                  ),
+                );
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFDCEBE3)),
+                ),
+                child: const Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 25,
+                      backgroundColor: Color(0xFFDCEBE3),
+                      child: Icon(
+                        Icons.person_outline,
+                        color: Color(0xFF245B4A),
+                        size: 28,
+                      ),
+                    ),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Patient Profile',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          SizedBox(height: 5),
+                          Text(
+                            'View and manage personal health information.',
+                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios,
+                      size: 16,
+                      color: Color(0xFF245B4A),
+                    ),
+                  ],
+                ),
               ),
             ),
 
