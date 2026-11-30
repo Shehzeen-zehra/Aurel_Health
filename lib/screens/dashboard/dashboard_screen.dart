@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../patient/patient_profile_screen.dart';
+import '../medical_history/medical_history_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -150,17 +151,31 @@ class DashboardScreen extends StatelessWidget {
               mainAxisSpacing: 12,
               childAspectRatio: 1.15,
 
-              children: const [
-                _FeatureCard(title: 'Medical History', icon: Icons.history),
+              children: [
                 _FeatureCard(
+                  title: 'Medical History',
+                  icon: Icons.history,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const MedicalHistoryScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const _FeatureCard(
                   title: 'Medications',
                   icon: Icons.medication_outlined,
                 ),
-                _FeatureCard(
+                const _FeatureCard(
                   title: 'Investigations',
                   icon: Icons.science_outlined,
                 ),
-                _FeatureCard(title: 'Documents', icon: Icons.folder_outlined),
+                const _FeatureCard(
+                  title: 'Documents',
+                  icon: Icons.folder_outlined,
+                ),
               ],
             ),
 
@@ -222,29 +237,33 @@ class DashboardScreen extends StatelessWidget {
 class _FeatureCard extends StatelessWidget {
   final String title;
   final IconData icon;
+  final VoidCallback? onTap;
 
-  const _FeatureCard({required this.title, required this.icon});
+  const _FeatureCard({required this.title, required this.icon, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFDCEBE3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 30, color: const Color(0xFF245B4A)),
-          const SizedBox(height: 14),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-        ],
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFDCEBE3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 30, color: const Color(0xFF245B4A)),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }

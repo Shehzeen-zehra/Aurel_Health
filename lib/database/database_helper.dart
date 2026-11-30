@@ -22,10 +22,15 @@ class DatabaseHelper {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, filePath);
 
-    return await openDatabase(path, version: 1, onCreate: _createDB);
+    return await openDatabase(
+      path,
+      version: 2,
+      onCreate: _createDB,
+      onUpgrade: _onUpgrade,
+    );
   }
 
-  // Create patient table
+  // Create database tables for a new installation
   Future<void> _createDB(Database db, int version) async {
     await db.execute('''
       CREATE TABLE patients (
@@ -39,6 +44,31 @@ class DatabaseHelper {
         allergies TEXT NOT NULL,
         medicalConditions TEXT NOT NULL,
         emergencyContact TEXT NOT NULL
+      )
+    ''');
+
+    await _createMedicalEventsTable(db);
+  }
+
+  // Upgrade an existing database
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _createMedicalEventsTable(db);
+    }
+  }
+
+  // Create medical events table
+  Future<void> _createMedicalEventsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE medical_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        patientId INTEGER,
+        title TEXT NOT NULL,
+        type TEXT NOT NULL,
+        eventDate TEXT NOT NULL,
+        description TEXT NOT NULL,
+        doctorName TEXT NOT NULL,
+        hospitalName TEXT NOT NULL
       )
     ''');
   }
@@ -75,6 +105,7 @@ class DatabaseHelper {
     );
   }
 
+  // Retrieve the latest patient
   Future<Map<String, dynamic>?> getLatestPatient() async {
     final db = await instance.database;
 
@@ -85,5 +116,43 @@ class DatabaseHelper {
     }
 
     return null;
+  }
+
+  // Insert a new medical event
+  Future<int> insertMedicalEvent(Map<String, dynamic> event) async {
+    final db = await instance.database;
+
+    return await db.insert('medical_events', event);
+  }
+
+  // Retrieve medical events, newest first
+  Future<List<Map<String, dynamic>>> getMedicalEvents({int? patientId}) async {
+    final db = await instance.database;
+
+    return await db.query(
+      'medical_events',
+      where: patientId != null ? 'patientId = ?' : null,
+      whereArgs: patientId != null ? [patientId] : null,
+      orderBy: 'eventDate DESC, id DESC',
+    );
+  }
+
+  // Update an existing medical event
+  Future<int> updateMedicalEvent(int id, Map<String, dynamic> event) async {
+    final db = await instance.database;
+
+    return await db.update(
+      'medical_events',
+      event,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Delete a medical event
+  Future<int> deleteMedicalEvent(int id) async {
+    final db = await instance.database;
+
+    return await db.delete('medical_events', where: 'id = ?', whereArgs: [id]);
   }
 }
