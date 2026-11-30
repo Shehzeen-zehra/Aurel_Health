@@ -41,16 +41,28 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   // Open the form for adding a medical event.
-  Future<void> _showAddEventDialog() async {
+
+  // Open the form for adding or editing a medical event.
+  Future<void> _showEventForm({MedicalEvent? event}) async {
     final formKey = GlobalKey<FormState>();
 
-    final titleController = TextEditingController();
-    final descriptionController = TextEditingController();
-    final doctorController = TextEditingController();
-    final hospitalController = TextEditingController();
+    final titleController = TextEditingController(text: event?.title ?? '');
+    final descriptionController = TextEditingController(
+      text: event?.description ?? '',
+    );
+    final doctorController = TextEditingController(
+      text: event?.doctorName ?? '',
+    );
+    final hospitalController = TextEditingController(
+      text: event?.hospitalName ?? '',
+    );
 
-    String selectedType = 'Diagnosis';
-    DateTime selectedDate = DateTime.now();
+    String selectedType = _eventTypes.contains(event?.type)
+        ? event!.type
+        : 'Diagnosis';
+
+    DateTime selectedDate =
+        DateTime.tryParse(event?.eventDate ?? '') ?? DateTime.now();
 
     await showDialog(
       context: context,
@@ -58,7 +70,9 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Add Medical Event'),
+              title: Text(
+                event == null ? 'Add Medical Event' : 'Edit Medical Event',
+              ),
               content: SizedBox(
                 width: 400,
                 child: SingleChildScrollView(
@@ -71,7 +85,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                           controller: titleController,
                           decoration: const InputDecoration(
                             labelText: 'Event Title',
-                            hintText: 'e.g. Blood pressure diagnosis',
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
@@ -173,11 +186,9 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                     if (!formKey.currentState!.validate()) return;
 
                     try {
-                      final patient = await DatabaseHelper.instance
-                          .getLatestPatient();
-
-                      final event = MedicalEvent(
-                        patientId: patient?['id'] as int?,
+                      final updatedEvent = MedicalEvent(
+                        id: event?.id,
+                        patientId: event?.patientId,
                         title: titleController.text.trim(),
                         type: selectedType,
                         eventDate: selectedDate
@@ -189,11 +200,23 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                         hospitalName: hospitalController.text.trim(),
                       );
 
-                      final eventMap = event.toMap()..remove('id');
+                      final eventMap = updatedEvent.toMap()..remove('id');
 
-                      await DatabaseHelper.instance.insertMedicalEvent(
-                        eventMap,
-                      );
+                      if (event == null) {
+                        final patient = await DatabaseHelper.instance
+                            .getLatestPatient();
+
+                        eventMap['patientId'] = patient?['id'];
+
+                        await DatabaseHelper.instance.insertMedicalEvent(
+                          eventMap,
+                        );
+                      } else {
+                        await DatabaseHelper.instance.updateMedicalEvent(
+                          event.id!,
+                          eventMap,
+                        );
+                      }
 
                       if (!dialogContext.mounted) return;
 
@@ -203,8 +226,12 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                       if (!mounted) return;
 
                       ScaffoldMessenger.of(this.context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Medical event added successfully!'),
+                        SnackBar(
+                          content: Text(
+                            event == null
+                                ? 'Medical event added successfully!'
+                                : 'Medical event updated successfully!',
+                          ),
                         ),
                       );
                     } catch (error) {
@@ -215,7 +242,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                       );
                     }
                   },
-                  child: const Text('Save Event'),
+                  child: Text(event == null ? 'Save Event' : 'Update Event'),
                 ),
               ],
             );
@@ -228,6 +255,110 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
     descriptionController.dispose();
     doctorController.dispose();
     hospitalController.dispose();
+  }
+
+  // Confirm before deleting a medical event.
+  Future<void> _confirmDeleteEvent(MedicalEvent event) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Medical Event?'),
+          content: Text(
+            'Are you sure you want to delete "${event.title}"? '
+            'This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || event.id == null) return;
+
+    try {
+      await DatabaseHelper.instance.deleteMedicalEvent(event.id!);
+      await _loadEvents();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Medical event deleted successfully!')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not delete event: $error')));
+    }
+  }
+
+  // Display complete event details with Edit and Delete options.
+  Future<void> _showEventDetails(MedicalEvent event) async {
+    await showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(event.title),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Type: ${event.type}'),
+                const SizedBox(height: 10),
+                Text('Date: ${event.eventDate}'),
+                const SizedBox(height: 10),
+                Text('Description: ${event.description}'),
+                const SizedBox(height: 10),
+                Text(
+                  'Doctor: ${event.doctorName.isEmpty ? "Not provided" : event.doctorName}',
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Hospital: ${event.hospitalName.isEmpty ? "Not provided" : event.hospitalName}',
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'),
+            ),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _showEventForm(event: event);
+              },
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Edit'),
+            ),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _confirmDeleteEvent(event);
+              },
+              icon: const Icon(Icons.delete_outline, color: Colors.red),
+              label: const Text('Delete', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -258,7 +389,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _showAddEventDialog,
+                onPressed: () => _showEventForm(),
                 icon: const Icon(Icons.add),
                 label: const Text('Add Medical Event'),
                 style: ElevatedButton.styleFrom(
@@ -309,42 +440,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           child: ListTile(
                             onTap: () {
-                              showDialog(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  title: Text(event.title),
-                                  content: SingleChildScrollView(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text('Type: ${event.type}'),
-                                        const SizedBox(height: 10),
-                                        Text('Date: ${event.eventDate}'),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          'Description: ${event.description}',
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          'Doctor: ${event.doctorName.isEmpty ? "Not provided" : event.doctorName}',
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          'Hospital: ${event.hospitalName.isEmpty ? "Not provided" : event.hospitalName}',
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(context),
-                                      child: const Text('Close'),
-                                    ),
-                                  ],
-                                ),
-                              );
+                              _showEventDetails(event);
                             },
                             leading: const CircleAvatar(
                               backgroundColor: Color(0xFFDCEBE3),
