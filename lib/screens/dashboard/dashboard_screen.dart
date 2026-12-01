@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../patient/patient_profile_screen.dart';
 import '../medical_history/medical_history_screen.dart';
+import '../medications/medications_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -164,9 +165,17 @@ class DashboardScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const _FeatureCard(
+                _FeatureCard(
                   title: 'Medications',
                   icon: Icons.medication_outlined,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const MedicationsScreen(),
+                      ),
+                    );
+                  },
                 ),
                 const _FeatureCard(
                   title: 'Investigations',

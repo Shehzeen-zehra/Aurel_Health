@@ -24,7 +24,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -48,12 +48,16 @@ class DatabaseHelper {
     ''');
 
     await _createMedicalEventsTable(db);
+    await _createMedicationsTable(db);
   }
 
-  // Upgrade an existing database
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await _createMedicalEventsTable(db);
+    }
+
+    if (oldVersion < 4) {
+      await _createMedicationsTable(db);
     }
   }
 
@@ -71,6 +75,22 @@ class DatabaseHelper {
         hospitalName TEXT NOT NULL
       )
     ''');
+  }
+
+  // Create medications table.
+  Future<void> _createMedicationsTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS medications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      patientId INTEGER,
+      name TEXT NOT NULL,
+      dosage TEXT NOT NULL,
+      frequency TEXT NOT NULL,
+      startDate TEXT NOT NULL,
+      endDate TEXT NOT NULL,
+      instructions TEXT NOT NULL
+    )
+  ''');
   }
 
   // Insert a new patient
@@ -154,5 +174,43 @@ class DatabaseHelper {
     final db = await instance.database;
 
     return await db.delete('medical_events', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Insert a new medication.
+  Future<int> insertMedication(Map<String, dynamic> medication) async {
+    final db = await instance.database;
+
+    return await db.insert('medications', medication);
+  }
+
+  // Retrieve medications, newest first.
+  Future<List<Map<String, dynamic>>> getMedications({int? patientId}) async {
+    final db = await instance.database;
+
+    return await db.query(
+      'medications',
+      where: patientId != null ? 'patientId = ?' : null,
+      whereArgs: patientId != null ? [patientId] : null,
+      orderBy: 'id DESC',
+    );
+  }
+
+  // Update an existing medication.
+  Future<int> updateMedication(int id, Map<String, dynamic> medication) async {
+    final db = await instance.database;
+
+    return await db.update(
+      'medications',
+      medication,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Delete a medication.
+  Future<int> deleteMedication(int id) async {
+    final db = await instance.database;
+
+    return await db.delete('medications', where: 'id = ?', whereArgs: [id]);
   }
 }
