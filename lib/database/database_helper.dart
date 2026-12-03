@@ -24,7 +24,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -49,6 +49,7 @@ class DatabaseHelper {
 
     await _createMedicalEventsTable(db);
     await _createMedicationsTable(db);
+    await _createInvestigationsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -58,6 +59,10 @@ class DatabaseHelper {
 
     if (oldVersion < 4) {
       await _createMedicationsTable(db);
+    }
+
+    if (oldVersion < 5) {
+      await _createInvestigationsTable(db);
     }
   }
 
@@ -89,6 +94,23 @@ class DatabaseHelper {
       startDate TEXT NOT NULL,
       endDate TEXT NOT NULL,
       instructions TEXT NOT NULL
+    )
+  ''');
+  }
+
+  // Create investigations table.
+  Future<void> _createInvestigationsTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS investigations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      patientId INTEGER,
+      title TEXT NOT NULL,
+      type TEXT NOT NULL,
+      investigationDate TEXT NOT NULL,
+      result TEXT NOT NULL,
+      doctorName TEXT NOT NULL,
+      hospitalName TEXT NOT NULL,
+      notes TEXT NOT NULL
     )
   ''');
   }
@@ -212,5 +234,46 @@ class DatabaseHelper {
     final db = await instance.database;
 
     return await db.delete('medications', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Insert a new investigation.
+  Future<int> insertInvestigation(Map<String, dynamic> investigation) async {
+    final db = await instance.database;
+
+    return await db.insert('investigations', investigation);
+  }
+
+  // Retrieve investigations, newest first.
+  Future<List<Map<String, dynamic>>> getInvestigations({int? patientId}) async {
+    final db = await instance.database;
+
+    return await db.query(
+      'investigations',
+      where: patientId != null ? 'patientId = ?' : null,
+      whereArgs: patientId != null ? [patientId] : null,
+      orderBy: 'investigationDate DESC, id DESC',
+    );
+  }
+
+  // Update an existing investigation.
+  Future<int> updateInvestigation(
+    int id,
+    Map<String, dynamic> investigation,
+  ) async {
+    final db = await instance.database;
+
+    return await db.update(
+      'investigations',
+      investigation,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Delete an investigation.
+  Future<int> deleteInvestigation(int id) async {
+    final db = await instance.database;
+
+    return await db.delete('investigations', where: 'id = ?', whereArgs: [id]);
   }
 }
