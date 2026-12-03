@@ -70,12 +70,39 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            // Open a date picker.
             Future<void> pickDate(bool isStartDate) async {
+              DateTime firstDate = DateTime(2000);
+
+              // End date cannot be selected before the start date.
+              if (!isStartDate) {
+                if (startDateController.text.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please select the start date first.'),
+                    ),
+                  );
+                  return;
+                }
+
+                firstDate = DateTime.parse(startDateController.text);
+              }
+
+              final existingEndDate = DateTime.tryParse(endDateController.text);
+              final existingStartDate = DateTime.tryParse(
+                startDateController.text,
+              );
+
+              final initialDate = isStartDate
+                  ? (existingStartDate ?? DateTime.now())
+                  : (existingEndDate != null &&
+                            !existingEndDate.isBefore(firstDate)
+                        ? existingEndDate
+                        : firstDate);
+
               final pickedDate = await showDatePicker(
                 context: context,
-                initialDate: DateTime.now(),
-                firstDate: DateTime(2000),
+                initialDate: initialDate,
+                firstDate: firstDate,
                 lastDate: DateTime(2100),
               );
 
@@ -86,6 +113,12 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                 setDialogState(() {
                   if (isStartDate) {
                     startDateController.text = formattedDate;
+
+                    // Clear the end date if the new start date is later.
+                    if (existingEndDate != null &&
+                        existingEndDate.isBefore(pickedDate)) {
+                      endDateController.clear();
+                    }
                   } else {
                     endDateController.text = formattedDate;
                   }
@@ -186,6 +219,18 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                             if (value == null || value.isEmpty) {
                               return 'Please select end date';
                             }
+
+                            final startDate = DateTime.tryParse(
+                              startDateController.text,
+                            );
+                            final endDate = DateTime.tryParse(value);
+
+                            if (startDate != null &&
+                                endDate != null &&
+                                endDate.isBefore(startDate)) {
+                              return 'End date cannot be before start date';
+                            }
+
                             return null;
                           },
                         ),
