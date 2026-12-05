@@ -1,3 +1,4 @@
+import '../documents/documents_screen.dart';
 import 'package:flutter/material.dart';
 import '../patient/patient_profile_screen.dart';
 import '../medical_history/medical_history_screen.dart';
@@ -190,9 +191,17 @@ class DashboardScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const _FeatureCard(
+                _FeatureCard(
                   title: 'Documents',
                   icon: Icons.folder_outlined,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const DocumentsScreen(),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

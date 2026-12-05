@@ -24,7 +24,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -50,6 +50,7 @@ class DatabaseHelper {
     await _createMedicalEventsTable(db);
     await _createMedicationsTable(db);
     await _createInvestigationsTable(db);
+    await _createDocumentsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -63,6 +64,9 @@ class DatabaseHelper {
 
     if (oldVersion < 5) {
       await _createInvestigationsTable(db);
+    }
+    if (oldVersion < 6) {
+      await _createDocumentsTable(db);
     }
   }
 
@@ -111,6 +115,21 @@ class DatabaseHelper {
       doctorName TEXT NOT NULL,
       hospitalName TEXT NOT NULL,
       notes TEXT NOT NULL
+    )
+  ''');
+  }
+
+  // Create documents table.
+  Future<void> _createDocumentsTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS documents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      patientId INTEGER,
+      title TEXT NOT NULL,
+      fileName TEXT NOT NULL,
+      fileType TEXT NOT NULL,
+      fileBytes BLOB NOT NULL,
+      uploadDate TEXT NOT NULL
     )
   ''');
   }
@@ -275,5 +294,31 @@ class DatabaseHelper {
     final db = await instance.database;
 
     return await db.delete('investigations', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Insert a new document.
+  Future<int> insertDocument(Map<String, dynamic> document) async {
+    final db = await instance.database;
+
+    return await db.insert('documents', document);
+  }
+
+  // Retrieve documents, newest first.
+  Future<List<Map<String, dynamic>>> getDocuments({int? patientId}) async {
+    final db = await instance.database;
+
+    return await db.query(
+      'documents',
+      where: patientId != null ? 'patientId = ?' : null,
+      whereArgs: patientId != null ? [patientId] : null,
+      orderBy: 'uploadDate DESC, id DESC',
+    );
+  }
+
+  // Delete a document.
+  Future<int> deleteDocument(int id) async {
+    final db = await instance.database;
+
+    return await db.delete('documents', where: 'id = ?', whereArgs: [id]);
   }
 }
