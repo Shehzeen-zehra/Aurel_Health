@@ -4,6 +4,8 @@ import '../patient/patient_profile_screen.dart';
 import '../medical_history/medical_history_screen.dart';
 import '../medications/medications_screen.dart';
 import '../investigations/investigations_screen.dart';
+import '../handoff/handoff_builder_screen.dart';
+import '../handoff/handoff_list_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -212,45 +214,71 @@ class DashboardScreen extends StatelessWidget {
               'Medical Handoff',
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
-
             const SizedBox(height: 12),
 
-            Container(
+            SizedBox(
               width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCEBE3),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.medical_information_outlined,
-                    size: 35,
-                    color: Color(0xFF245B4A),
-                  ),
-                  SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Create Medical Handoff',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          'Prepare your medical information for healthcare professionals.',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ],
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const HandoffListScreen(),
                     ),
+                  );
+                },
+                icon: const Icon(Icons.folder_open_outlined),
+                label: const Text('View Saved Handoffs'),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const HandoffBuilderScreen(),
                   ),
-                  Icon(Icons.arrow_forward_ios, size: 16),
-                ],
+                );
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCEBE3),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.medical_information_outlined,
+                      size: 35,
+                      color: Color(0xFF245B4A),
+                    ),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Create Medical Handoff',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                          SizedBox(height: 5),
+                          Text(
+                            'Prepare your medical information for healthcare professionals.',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward_ios, size: 16),
+                  ],
+                ),
               ),
             ),
           ],

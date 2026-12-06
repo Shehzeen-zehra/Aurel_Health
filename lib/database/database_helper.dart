@@ -24,7 +24,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -51,6 +51,7 @@ class DatabaseHelper {
     await _createMedicationsTable(db);
     await _createInvestigationsTable(db);
     await _createDocumentsTable(db);
+    await _createHandoffsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -67,6 +68,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 6) {
       await _createDocumentsTable(db);
+    }
+    if (oldVersion < 7) {
+      await _createHandoffsTable(db);
     }
   }
 
@@ -130,6 +134,20 @@ class DatabaseHelper {
       fileType TEXT NOT NULL,
       fileBytes BLOB NOT NULL,
       uploadDate TEXT NOT NULL
+    )
+  ''');
+  }
+
+  // Create handoffs table.
+  Future<void> _createHandoffsTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS handoffs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      patientId INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      createdDate TEXT NOT NULL,
+      additionalNotes TEXT NOT NULL
     )
   ''');
   }
@@ -320,5 +338,43 @@ class DatabaseHelper {
     final db = await instance.database;
 
     return await db.delete('documents', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Insert a new handoff.
+  Future<int> insertHandoff(Map<String, dynamic> handoff) async {
+    final db = await instance.database;
+
+    return await db.insert('handoffs', handoff);
+  }
+
+  // Retrieve handoffs, newest first.
+  Future<List<Map<String, dynamic>>> getHandoffs({int? patientId}) async {
+    final db = await instance.database;
+
+    return await db.query(
+      'handoffs',
+      where: patientId != null ? 'patientId = ?' : null,
+      whereArgs: patientId != null ? [patientId] : null,
+      orderBy: 'createdDate DESC, id DESC',
+    );
+  }
+
+  // Update an existing handoff.
+  Future<int> updateHandoff(int id, Map<String, dynamic> handoff) async {
+    final db = await instance.database;
+
+    return await db.update(
+      'handoffs',
+      handoff,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Delete a handoff.
+  Future<int> deleteHandoff(int id) async {
+    final db = await instance.database;
+
+    return await db.delete('handoffs', where: 'id = ?', whereArgs: [id]);
   }
 }
