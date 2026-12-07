@@ -24,7 +24,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -51,7 +51,9 @@ class DatabaseHelper {
     await _createMedicationsTable(db);
     await _createInvestigationsTable(db);
     await _createDocumentsTable(db);
+
     await _createHandoffsTable(db);
+    await _createReferralsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -71,6 +73,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 7) {
       await _createHandoffsTable(db);
+    }
+    if (oldVersion < 8) {
+      await _createReferralsTable(db);
     }
   }
 
@@ -148,6 +153,23 @@ class DatabaseHelper {
       summary TEXT NOT NULL,
       createdDate TEXT NOT NULL,
       additionalNotes TEXT NOT NULL
+    )
+  ''');
+  }
+
+  Future<void> _createReferralsTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS referrals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      patientId INTEGER NOT NULL,
+      doctorName TEXT NOT NULL,
+      specialty TEXT NOT NULL,
+      hospitalName TEXT NOT NULL,
+      referralDate TEXT NOT NULL,
+      followUpDate TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      status TEXT NOT NULL,
+      notes TEXT NOT NULL
     )
   ''');
   }
@@ -376,5 +398,43 @@ class DatabaseHelper {
     final db = await instance.database;
 
     return await db.delete('handoffs', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Insert a new referral
+  Future<int> insertReferral(Map<String, dynamic> referral) async {
+    final db = await instance.database;
+
+    return await db.insert('referrals', referral);
+  }
+
+  // Get all referrals or referrals for a specific patient
+  Future<List<Map<String, dynamic>>> getReferrals({int? patientId}) async {
+    final db = await instance.database;
+
+    return await db.query(
+      'referrals',
+      where: patientId != null ? 'patientId = ?' : null,
+      whereArgs: patientId != null ? [patientId] : null,
+      orderBy: 'followUpDate ASC, id DESC',
+    );
+  }
+
+  // Update an existing referral
+  Future<int> updateReferral(int id, Map<String, dynamic> referral) async {
+    final db = await instance.database;
+
+    return await db.update(
+      'referrals',
+      referral,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Delete a referral
+  Future<int> deleteReferral(int id) async {
+    final db = await instance.database;
+
+    return await db.delete('referrals', where: 'id = ?', whereArgs: [id]);
   }
 }

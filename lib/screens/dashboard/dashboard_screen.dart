@@ -6,6 +6,7 @@ import '../medications/medications_screen.dart';
 import '../investigations/investigations_screen.dart';
 import '../handoff/handoff_builder_screen.dart';
 import '../handoff/handoff_list_screen.dart';
+import '../referrals/referrals_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -207,7 +208,18 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ],
             ),
-
+            _FeatureCard(
+              title: 'Referrals & Follow-ups',
+              icon: Icons.assignment_outlined,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ReferralsScreen(),
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 24),
 
             const Text(
