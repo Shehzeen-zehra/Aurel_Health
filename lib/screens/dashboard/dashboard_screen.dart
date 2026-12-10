@@ -7,6 +7,7 @@ import '../investigations/investigations_screen.dart';
 import '../handoff/handoff_builder_screen.dart';
 import '../handoff/handoff_list_screen.dart';
 import '../referrals/referrals_screen.dart';
+import '../settings/settings_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -20,6 +21,16 @@ class DashboardScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const SettingsScreen()),
+              );
+            },
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+          ),
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.notifications_outlined),

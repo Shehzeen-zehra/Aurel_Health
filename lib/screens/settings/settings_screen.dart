@@ -1,0 +1,177 @@
+import 'package:flutter/material.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  void _showInformation(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Settings',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'General',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+
+          _SettingsTile(
+            icon: Icons.info_outline,
+            title: 'About Aurel Health',
+            subtitle: 'Learn about the application',
+            onTap: () => _showInformation(
+              context,
+              title: 'About Aurel Health',
+              message:
+                  'Aurel Health is a personal health record and medical '
+                  'handoff application. It helps users organize medical '
+                  'history, medications, investigations, documents, '
+                  'referrals and medical handoffs.',
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          const Text(
+            'Privacy & Data',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+
+          _SettingsTile(
+            icon: Icons.lock_outline,
+            title: 'Privacy Information',
+            subtitle: 'Learn how your information is handled',
+            onTap: () => _showInformation(
+              context,
+              title: 'Privacy Information',
+              message:
+                  'This application currently stores health records '
+                  'in a local SQLite database. It does not currently '
+                  'provide cloud synchronization or online account '
+                  'backup. This academic project has not undergone '
+                  'a formal security audit. Avoid entering real '
+                  'sensitive medical information in demonstration use.',
+            ),
+          ),
+
+          _SettingsTile(
+            icon: Icons.storage_outlined,
+            title: 'Data & Storage',
+            subtitle: 'Understand where your records are stored',
+            onTap: () => _showInformation(
+              context,
+              title: 'Data & Storage',
+              message:
+                  'Patient details, medical records and other saved '
+                  'information are stored in the local application '
+                  'database. Uploaded document data is also stored '
+                  'in the database. Data availability depends on '
+                  'the device or browser storage.',
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          const Text(
+            'Support',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+
+          _SettingsTile(
+            icon: Icons.help_outline,
+            title: 'Help & Support',
+            subtitle: 'Application information and assistance',
+            onTap: () => _showInformation(
+              context,
+              title: 'Help & Support',
+              message:
+                  'Aurel Health is an academic project. '
+                  'Support contact details are not configured yet.',
+            ),
+          ),
+
+          const SizedBox(height: 30),
+
+          const Center(
+            child: Column(
+              children: [
+                Icon(
+                  Icons.favorite_outline,
+                  color: Color(0xFF245B4A),
+                  size: 30,
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Aurel Health',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Version 1.0.0',
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: Icon(icon, color: const Color(0xFF245B4A)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: onTap,
+      ),
+    );
+  }
+}
