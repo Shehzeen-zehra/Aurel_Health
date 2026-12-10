@@ -42,7 +42,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
 
   // Open the form for adding a medical event.
 
-  // Open the form for adding or editing a medical event.
   Future<void> _showEventForm({MedicalEvent? event}) async {
     final formKey = GlobalKey<FormState>();
 
@@ -64,7 +63,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
     DateTime selectedDate =
         DateTime.tryParse(event?.eventDate ?? '') ?? DateTime.now();
 
-    await showDialog(
+    final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
@@ -94,7 +93,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                           },
                         ),
                         const SizedBox(height: 12),
-
                         DropdownButtonFormField<String>(
                           initialValue: selectedType,
                           decoration: const InputDecoration(
@@ -115,7 +113,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                           },
                         ),
                         const SizedBox(height: 12),
-
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(
@@ -141,7 +138,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                             ),
                           ),
                         ),
-
                         TextFormField(
                           controller: descriptionController,
                           decoration: const InputDecoration(
@@ -156,7 +152,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                           },
                         ),
                         const SizedBox(height: 12),
-
                         TextFormField(
                           controller: doctorController,
                           decoration: const InputDecoration(
@@ -164,7 +159,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-
                         TextFormField(
                           controller: hospitalController,
                           decoration: const InputDecoration(
@@ -178,7 +172,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
+                  onPressed: () => Navigator.pop(dialogContext, false),
                   child: const Text('Cancel'),
                 ),
                 ElevatedButton(
@@ -220,20 +214,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
 
                       if (!dialogContext.mounted) return;
 
-                      Navigator.pop(dialogContext);
-                      await _loadEvents();
-
-                      if (!mounted) return;
-
-                      ScaffoldMessenger.of(this.context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            event == null
-                                ? 'Medical event added successfully!'
-                                : 'Medical event updated successfully!',
-                          ),
-                        ),
-                      );
+                      // Close the dialog and return success.
+                      Navigator.pop(dialogContext, true);
                     } catch (error) {
                       if (!dialogContext.mounted) return;
 
@@ -251,10 +233,28 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       },
     );
 
+    // Dispose controllers after the dialog has closed.
     titleController.dispose();
     descriptionController.dispose();
     doctorController.dispose();
     hospitalController.dispose();
+
+    // Refresh the screen only after the dialog has closed.
+    if (saved == true && mounted) {
+      await _loadEvents();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            event == null
+                ? 'Medical event added successfully!'
+                : 'Medical event updated successfully!',
+          ),
+        ),
+      );
+    }
   }
 
   // Confirm before deleting a medical event.
