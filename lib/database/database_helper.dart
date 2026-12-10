@@ -437,4 +437,77 @@ class DatabaseHelper {
 
     return await db.delete('referrals', where: 'id = ?', whereArgs: [id]);
   }
+
+  Future<Map<String, int>> getDashboardCounts() async {
+    final db = await database;
+
+    // Today's date in YYYY-MM-DD format.
+    final now = DateTime.now();
+    final today =
+        '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+
+    // Count all saved medical history entries.
+    final historyResult = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM medical_events',
+    );
+
+    // Count medications that are active today.
+    final medicationResult = await db.rawQuery(
+      '''
+    SELECT COUNT(*) AS total
+    FROM medications
+    WHERE date(startDate) <= date(?)
+      AND date(endDate) >= date(?)
+    ''',
+      [today, today],
+    );
+
+    // Count all saved investigations.
+    final investigationResult = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM investigations',
+    );
+
+    // Count all uploaded documents.
+    final documentResult = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM documents',
+    );
+
+    // Find the latest patient.
+    final patientResult = await db.query(
+      'patients',
+      columns: ['id'],
+      orderBy: 'id DESC',
+      limit: 1,
+    );
+
+    int upcomingReferrals = 0;
+
+    // Count pending follow-ups for the latest patient.
+    if (patientResult.isNotEmpty) {
+      final patientId = patientResult.first['id'] as int;
+
+      final referralResult = await db.rawQuery(
+        '''
+      SELECT COUNT(*) AS total
+      FROM referrals
+      WHERE patientId = ?
+        AND status = 'Pending'
+        AND date(followUpDate) >= date(?)
+      ''',
+        [patientId, today],
+      );
+
+      upcomingReferrals = referralResult.first['total'] as int;
+    }
+
+    return {
+      'medicalHistory': historyResult.first['total'] as int,
+      'activeMedications': medicationResult.first['total'] as int,
+      'investigations': investigationResult.first['total'] as int,
+      'documents': documentResult.first['total'] as int,
+      'upcomingReferrals': upcomingReferrals,
+    };
+  }
 }

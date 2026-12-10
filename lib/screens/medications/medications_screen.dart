@@ -10,6 +10,26 @@ class MedicationsScreen extends StatefulWidget {
 }
 
 class _MedicationsScreenState extends State<MedicationsScreen> {
+  // Common dosage options.
+  static const List<String> dosageOptions = [
+    '5 mg',
+    '10 mg',
+    '20 mg',
+    '25 mg',
+    '50 mg',
+    '100 mg',
+    '200 mg',
+    '250 mg',
+    '500 mg',
+    '650 mg',
+    '1 g',
+    '5 ml',
+    '10 ml',
+    '1 tablet',
+    '2 tablets',
+    'Custom',
+  ];
+
   // Controllers store the text entered by the user.
   final nameController = TextEditingController();
   final dosageController = TextEditingController();
@@ -65,6 +85,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
     endDateController.text = medication?.endDate ?? '';
     instructionsController.text = medication?.instructions ?? '';
 
+    // Identify whether the saved dosage is common or custom.
+    String selectedDosage = dosageOptions.contains(dosageController.text)
+        ? dosageController.text
+        : 'Custom';
+
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -88,6 +113,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
               }
 
               final existingEndDate = DateTime.tryParse(endDateController.text);
+
               final existingStartDate = DateTime.tryParse(
                 startDateController.text,
               );
@@ -108,13 +134,15 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
 
               if (pickedDate != null) {
                 final formattedDate =
-                    '${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}';
+                    '${pickedDate.year}-'
+                    '${pickedDate.month.toString().padLeft(2, '0')}-'
+                    '${pickedDate.day.toString().padLeft(2, '0')}';
 
                 setDialogState(() {
                   if (isStartDate) {
                     startDateController.text = formattedDate;
 
-                    // Clear the end date if the new start date is later.
+                    // Clear end date if the new start date is later.
                     if (existingEndDate != null &&
                         existingEndDate.isBefore(pickedDate)) {
                       endDateController.clear();
@@ -139,6 +167,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Medication name.
                         TextFormField(
                           controller: nameController,
                           decoration: const InputDecoration(
@@ -154,23 +183,62 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                             return null;
                           },
                         ),
+
                         const SizedBox(height: 14),
-                        TextFormField(
-                          controller: dosageController,
+
+                        // Dosage dropdown.
+                        DropdownButtonFormField<String>(
+                          initialValue: selectedDosage,
                           decoration: const InputDecoration(
                             labelText: 'Dosage',
-                            hintText: 'e.g. 500 mg',
                             prefixIcon: Icon(Icons.scale_outlined),
                             border: OutlineInputBorder(),
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Please enter dosage';
-                            }
-                            return null;
+                          isExpanded: true,
+                          items: dosageOptions.map((dosage) {
+                            return DropdownMenuItem<String>(
+                              value: dosage,
+                              child: Text(dosage),
+                            );
+                          }).toList(),
+                          onChanged: (value) {
+                            if (value == null) return;
+
+                            setDialogState(() {
+                              selectedDosage = value;
+
+                              if (value != 'Custom') {
+                                dosageController.text = value;
+                              } else {
+                                dosageController.clear();
+                              }
+                            });
                           },
                         ),
+
+                        // Custom dosage input.
+                        if (selectedDosage == 'Custom') ...[
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: dosageController,
+                            decoration: const InputDecoration(
+                              labelText: 'Enter Custom Dosage',
+                              hintText: 'e.g. 2.5 ml, 75 mcg',
+                              prefixIcon: Icon(Icons.edit_outlined),
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Please enter dosage';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
+
                         const SizedBox(height: 14),
+
+                        // Frequency.
                         TextFormField(
                           controller: frequencyController,
                           decoration: const InputDecoration(
@@ -186,7 +254,10 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                             return null;
                           },
                         ),
+
                         const SizedBox(height: 14),
+
+                        // Start date.
                         TextFormField(
                           controller: startDateController,
                           readOnly: true,
@@ -204,7 +275,10 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                             return null;
                           },
                         ),
+
                         const SizedBox(height: 14),
+
+                        // End date.
                         TextFormField(
                           controller: endDateController,
                           readOnly: true,
@@ -223,6 +297,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                             final startDate = DateTime.tryParse(
                               startDateController.text,
                             );
+
                             final endDate = DateTime.tryParse(value);
 
                             if (startDate != null &&
@@ -234,7 +309,10 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                             return null;
                           },
                         ),
+
                         const SizedBox(height: 14),
+
+                        // Special instructions.
                         TextFormField(
                           controller: instructionsController,
                           maxLines: 3,
@@ -258,6 +336,10 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                 ),
                 ElevatedButton(
                   onPressed: () {
+                    if (selectedDosage != 'Custom') {
+                      dosageController.text = selectedDosage;
+                    }
+
                     if (formKey.currentState!.validate()) {
                       Navigator.pop(dialogContext, true);
                     }

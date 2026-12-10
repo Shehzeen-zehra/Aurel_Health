@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
 import '../../models/patient.dart';
 import '../../database/database_helper.dart';
 
@@ -26,15 +28,12 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   int? _patientId;
   bool _isSaving = false;
 
-  final Color primaryColor = const Color(0xFF245B4A);
-
   @override
   void initState() {
     super.initState();
     _loadPatientProfile();
   }
 
-  // Load the latest patient profile from SQLite.
   Future<void> _loadPatientProfile() async {
     try {
       final patientData = await DatabaseHelper.instance.getLatestPatient();
@@ -82,7 +81,6 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   Future<void> _selectDate() async {
     final now = DateTime.now();
 
-    // Step 1: Select year
     final selectedYear = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
@@ -107,7 +105,6 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
 
     if (!mounted || selectedYear == null) return;
 
-    // Step 2: Select month
     final months = [
       'January',
       'February',
@@ -147,10 +144,8 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
 
     if (!mounted || selectedMonth == null) return;
 
-    // Step 3: Select day
     final firstDay = DateTime(selectedYear, selectedMonth, 1);
     final monthLastDay = DateTime(selectedYear, selectedMonth + 1, 0);
-
     final lastDay = monthLastDay.isAfter(now) ? now : monthLastDay;
 
     final pickedDate = await showDatePicker(
@@ -160,16 +155,14 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       lastDate: lastDay,
     );
 
-    if (!mounted) return;
+    if (!mounted || pickedDate == null) return;
 
-    if (pickedDate != null) {
-      setState(() {
-        _dobController.text =
-            '${pickedDate.day.toString().padLeft(2, '0')}/'
-            '${pickedDate.month.toString().padLeft(2, '0')}/'
-            '${pickedDate.year}';
-      });
-    }
+    setState(() {
+      _dobController.text =
+          '${pickedDate.day.toString().padLeft(2, '0')}/'
+          '${pickedDate.month.toString().padLeft(2, '0')}/'
+          '${pickedDate.year}';
+    });
   }
 
   // Reusable text field
@@ -180,6 +173,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     TextInputType keyboardType = TextInputType.text,
     int maxLines = 1,
     String? Function(String?)? validator,
+    Widget? suffixIcon,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -198,13 +192,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFDCEBE3)),
-          ),
+          suffixIcon: suffixIcon,
         ),
       ),
     );
@@ -228,12 +216,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
           }
           return null;
         },
-        decoration: InputDecoration(
-          labelText: label,
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
+        decoration: InputDecoration(labelText: label),
         items: items.map((item) {
           return DropdownMenuItem(value: item, child: Text(item));
         }).toList(),
@@ -242,16 +225,47 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     );
   }
 
-  // Section heading
-  Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 16),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: primaryColor,
+  // Reusable section card
+  Widget _buildSectionCard({
+    required String title,
+    required IconData icon,
+    required List<Widget> children,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 20),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        side: const BorderSide(color: AppTheme.lavender),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: AppTheme.lavender,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: AppTheme.primaryColor, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  title,
+                  style: AppTheme.textTheme.titleMedium?.copyWith(
+                    color: AppTheme.primaryColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            ...children,
+          ],
         ),
       ),
     );
@@ -259,9 +273,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
 
   // Save or update patient profile
   Future<void> _saveProfile() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isSaving = true;
@@ -284,10 +296,8 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       final patientData = patient.toMap()..remove('id');
 
       if (_patientId == null) {
-        // Insert a new patient.
         _patientId = await DatabaseHelper.instance.insertPatient(patientData);
       } else {
-        // Update the existing patient.
         await DatabaseHelper.instance.updatePatient(_patientId!, patientData);
       }
 
@@ -316,147 +326,159 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Patient Profile')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppTheme.screenPadding),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Personal Information',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: AppTheme.textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Keep your personal and medical details up to date.',
+                style: AppTheme.textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.mutedText,
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Basic Details
+              _buildSectionCard(
+                title: 'Basic Details',
+                icon: Icons.person_outline,
+                children: [
+                  _buildTextField(
+                    label: 'Full Name',
+                    controller: _nameController,
+                    hint: 'Enter patient name',
+                  ),
+                  GestureDetector(
+                    onTap: _selectDate,
+                    child: AbsorbPointer(
+                      child: _buildTextField(
+                        label: 'Date of Birth',
+                        controller: _dobController,
+                        hint: 'Select date of birth',
+                        suffixIcon: const Icon(
+                          Icons.calendar_today_outlined,
+                          color: AppTheme.primaryColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                  _buildDropdown(
+                    label: 'Gender',
+                    value: selectedGender,
+                    items: ['Male', 'Female', 'Other'],
+                    onChanged: (value) {
+                      setState(() {
+                        selectedGender = value;
+                      });
+                    },
+                  ),
+                  _buildDropdown(
+                    label: 'Blood Group',
+                    value: selectedBloodGroup,
+                    items: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
+                    onChanged: (value) {
+                      setState(() {
+                        selectedBloodGroup = value;
+                      });
+                    },
+                  ),
+                ],
+              ),
+
+              // Contact Information
+              _buildSectionCard(
+                title: 'Contact Information',
+                icon: Icons.contact_phone_outlined,
+                children: [
+                  _buildTextField(
+                    label: 'Phone Number',
+                    controller: _phoneController,
+                    hint: 'Enter phone number',
+                    keyboardType: TextInputType.phone,
+                  ),
+                  _buildTextField(
+                    label: 'Email Address',
+                    controller: _emailController,
+                    hint: 'e.g. patient@example.com',
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Please enter your email address.';
+                      }
+
+                      final emailPattern = RegExp(
+                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                      );
+
+                      if (!emailPattern.hasMatch(value.trim())) {
+                        return 'Please enter a valid email address.';
+                      }
+
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+
+              // Medical Information
+              _buildSectionCard(
+                title: 'Medical Information',
+                icon: Icons.medical_information_outlined,
+                children: [
+                  _buildTextField(
+                    label: 'Known Allergies',
+                    controller: _allergiesController,
+                    hint: 'Enter allergies or Nil if not applicable',
+                    maxLines: 2,
+                  ),
+                  _buildTextField(
+                    label: 'Existing Medical Conditions',
+                    controller: _conditionsController,
+                    hint: 'Enter medical conditions or Nil if not applicable',
+                    maxLines: 3,
+                  ),
+                ],
+              ),
+
+              // Emergency Contact
+              _buildSectionCard(
+                title: 'Emergency Contact',
+                icon: Icons.emergency_outlined,
+                children: [
+                  _buildTextField(
+                    label: 'Emergency Contact Number',
+                    controller: _emergencyController,
+                    hint: 'Enter emergency contact number',
+                    keyboardType: TextInputType.phone,
+                  ),
+                ],
               ),
 
               const SizedBox(height: 8),
 
-              const Text(
-                'Add the patient details below.',
-                style: TextStyle(color: Colors.grey),
-              ),
-
-              // Basic Details
-              _buildSectionTitle('Basic Details'),
-
-              _buildTextField(
-                label: 'Full Name',
-                controller: _nameController,
-                hint: 'Enter patient name',
-              ),
-
-              GestureDetector(
-                onTap: _selectDate,
-                child: AbsorbPointer(
-                  child: _buildTextField(
-                    label: 'Date of Birth',
-                    controller: _dobController,
-                    hint: 'Select date of birth',
-                  ),
-                ),
-              ),
-
-              _buildDropdown(
-                label: 'Gender',
-                value: selectedGender,
-                items: ['Male', 'Female', 'Other'],
-                onChanged: (value) {
-                  setState(() {
-                    selectedGender = value;
-                  });
-                },
-              ),
-
-              _buildDropdown(
-                label: 'Blood Group',
-                value: selectedBloodGroup,
-                items: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
-                onChanged: (value) {
-                  setState(() {
-                    selectedBloodGroup = value;
-                  });
-                },
-              ),
-
-              // Contact Information
-              _buildSectionTitle('Contact Information'),
-
-              _buildTextField(
-                label: 'Phone Number',
-                controller: _phoneController,
-                hint: 'Enter phone number',
-                keyboardType: TextInputType.phone,
-              ),
-
-              _buildTextField(
-                label: 'Email Address',
-                controller: _emailController,
-                hint: 'e.g. patient@example.com',
-                keyboardType: TextInputType.emailAddress,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter your email address.';
-                  }
-
-                  final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
-                  if (!emailPattern.hasMatch(value.trim())) {
-                    return 'Please enter a valid email address.';
-                  }
-
-                  return null;
-                },
-              ),
-
-              // Medical Information
-              _buildSectionTitle('Medical Information'),
-
-              _buildTextField(
-                label: 'Known Allergies',
-                controller: _allergiesController,
-                hint: 'Enter allergies or Nil if not applicable',
-                maxLines: 2,
-              ),
-
-              _buildTextField(
-                label: 'Existing Medical Conditions',
-                controller: _conditionsController,
-                hint: 'Enter medical conditions or Nil if not applicable',
-                maxLines: 3,
-              ),
-
-              // Emergency Contact
-              _buildSectionTitle('Emergency Contact'),
-
-              _buildTextField(
-                label: 'Emergency Contact Number',
-                controller: _emergencyController,
-                hint: 'Enter emergency contact number',
-                keyboardType: TextInputType.phone,
-              ),
-
-              const SizedBox(height: 12),
-
-              // Save button
               SizedBox(
                 width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
+                height: 54,
+                child: ElevatedButton.icon(
                   onPressed: _isSaving ? null : _saveProfile,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: _isSaving
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Save Patient Profile',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                  icon: _isSaving
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
                           ),
-                        ),
+                        )
+                      : const Icon(Icons.save_outlined),
+                  label: Text(_isSaving ? 'Saving...' : 'Save Patient Profile'),
                 ),
               ),
 

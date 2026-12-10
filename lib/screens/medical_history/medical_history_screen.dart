@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../database/database_helper.dart';
 import '../../models/medical_event.dart';
+import '../../core/theme/app_theme.dart';
 
 class MedicalHistoryScreen extends StatefulWidget {
   const MedicalHistoryScreen({super.key});
@@ -380,9 +381,11 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Keep track of your diagnoses, surgeries and other medical events.',
-              style: TextStyle(color: Colors.grey),
+              style: AppTheme.textTheme.bodyMedium?.copyWith(
+                color: AppTheme.mutedText,
+              ),
             ),
             const SizedBox(height: 24),
 
@@ -393,8 +396,6 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                 icon: const Icon(Icons.add),
                 label: const Text('Add Medical Event'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF245B4A),
-                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.all(16),
                 ),
               ),
@@ -413,7 +414,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                           Icon(
                             Icons.history,
                             size: 55,
-                            color: Color(0xFFA8C9B5),
+                            color: AppTheme.primaryLight,
                           ),
                           SizedBox(height: 12),
                           Text(
@@ -442,22 +443,20 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                             onTap: () {
                               _showEventDetails(event);
                             },
-                            leading: const CircleAvatar(
-                              backgroundColor: Color(0xFFDCEBE3),
+                            leading: CircleAvatar(
+                              backgroundColor: AppTheme.lavender,
                               child: Icon(
                                 Icons.medical_information_outlined,
-                                color: Color(0xFF245B4A),
+                                color: AppTheme.primaryColor,
                               ),
                             ),
                             title: Text(
                               event.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: AppTheme.textTheme.titleMedium,
                             ),
                             subtitle: Text(
-                              '${event.type} • ${event.eventDate}\n'
-                              '${event.description}',
+                              '${event.type} • ${event.eventDate}\n${event.description}',
+                              style: AppTheme.textTheme.bodySmall,
                             ),
                             isThreeLine: true,
                           ),
