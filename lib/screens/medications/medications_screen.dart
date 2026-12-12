@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../database/database_helper.dart';
 import '../../models/medication.dart';
+import '../../core/theme/app_theme.dart';
 
 class MedicationsScreen extends StatefulWidget {
   const MedicationsScreen({super.key});
@@ -422,7 +423,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: AppTheme.alertText,
               foregroundColor: Colors.white,
             ),
             child: const Text('Delete'),
@@ -465,10 +466,12 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : medications.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
                 'No medications added yet.',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
+                style: AppTheme.textTheme.bodyLarge?.copyWith(
+                  color: AppTheme.mutedText,
+                ),
               ),
             )
           : ListView.builder(
@@ -478,24 +481,24 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                 final medication = medications[index];
 
                 return Card(
-                  color: Colors.white,
+                  color: AppTheme.white,
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: Color(0xFFDCEBE3)),
+                    side: const BorderSide(color: AppTheme.lavender),
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(14),
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFDCEBE3),
+                    leading: CircleAvatar(
+                      backgroundColor: AppTheme.lavender,
                       child: Icon(
                         Icons.medication_outlined,
-                        color: Color(0xFF245B4A),
+                        color: AppTheme.primaryColor,
                       ),
                     ),
                     title: Text(
                       medication.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: AppTheme.textTheme.titleMedium,
                     ),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -505,6 +508,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                         'Start: ${medication.startDate}\n'
                         'End: ${medication.endDate}\n'
                         'Instructions: ${medication.instructions}',
+                        style: AppTheme.textTheme.bodySmall,
                       ),
                     ),
                     trailing: PopupMenuButton<String>(
@@ -544,7 +548,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showMedicationDialog(),
-        backgroundColor: const Color(0xFF245B4A),
+        backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add Medication'),

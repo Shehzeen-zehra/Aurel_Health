@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../database/database_helper.dart';
 import '../../models/investigation.dart';
+import '../../core/theme/app_theme.dart';
 
 class InvestigationsScreen extends StatefulWidget {
   const InvestigationsScreen({super.key});
@@ -349,7 +350,10 @@ class _InvestigationsScreenState extends State<InvestigationsScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, 'delete'),
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: AppTheme.alertText),
+              ),
             ),
           ],
         );
@@ -372,10 +376,12 @@ class _InvestigationsScreenState extends State<InvestigationsScreen> {
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : investigations.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
                 'No investigations added yet.',
-                style: TextStyle(fontSize: 16),
+                style: AppTheme.textTheme.bodyLarge?.copyWith(
+                  color: AppTheme.mutedText,
+                ),
               ),
             )
           : ListView.builder(
@@ -389,14 +395,20 @@ class _InvestigationsScreenState extends State<InvestigationsScreen> {
                     vertical: 6,
                   ),
                   child: ListTile(
-                    leading: const Icon(
-                      Icons.biotech_outlined,
-                      color: Color(0xFF245B4A),
+                    leading: CircleAvatar(
+                      backgroundColor: AppTheme.lavender,
+                      child: Icon(
+                        Icons.biotech_outlined,
+                        color: AppTheme.primaryColor,
+                      ),
                     ),
-                    title: Text(investigation.title),
+                    title: Text(
+                      investigation.title,
+                      style: AppTheme.textTheme.titleMedium,
+                    ),
                     subtitle: Text(
-                      '${investigation.type} • '
-                      '${investigation.investigationDate}',
+                      '${investigation.type} • ${investigation.investigationDate}',
+                      style: AppTheme.textTheme.bodySmall,
                     ),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () => _showInvestigationDetails(investigation),
@@ -405,6 +417,8 @@ class _InvestigationsScreenState extends State<InvestigationsScreen> {
               },
             ),
       floatingActionButton: FloatingActionButton(
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
         onPressed: () => _showInvestigationDialog(),
         child: const Icon(Icons.add),
       ),
