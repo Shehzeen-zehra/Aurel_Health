@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../database/database_helper.dart';
 import '../../models/referral.dart';
 
@@ -13,6 +14,7 @@ class ReferralsScreen extends StatefulWidget {
 class _ReferralsScreenState extends State<ReferralsScreen> {
   final _formKey = GlobalKey<FormState>();
   final ScrollController _scrollController = ScrollController();
+
   final _doctorController = TextEditingController();
   final _specialtyController = TextEditingController();
   final _hospitalController = TextEditingController();
@@ -25,6 +27,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
 
   String _status = 'Pending';
   int? _editingReferralId;
+
   List<Referral> _referrals = [];
   bool _isLoading = true;
 
@@ -107,6 +110,8 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
       return;
     }
 
+    final isEditing = _editingReferralId != null;
+
     final referral = Referral(
       patientId: _patientId!,
       doctorName: _doctorController.text.trim(),
@@ -118,7 +123,8 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
       status: _status,
       notes: _notesController.text.trim(),
     );
-    if (_editingReferralId == null) {
+
+    if (!isEditing) {
       await DatabaseHelper.instance.insertReferral(referral.toMap());
     } else {
       await DatabaseHelper.instance.updateReferral(
@@ -149,9 +155,9 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          _editingReferralId == null
-              ? 'Referral saved successfully!'
-              : 'Referral updated successfully!',
+          isEditing
+              ? 'Referral updated successfully!'
+              : 'Referral saved successfully!',
         ),
       ),
     );
@@ -167,16 +173,6 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Referral deleted successfully!')),
     );
-  }
-
-  @override
-  void dispose() {
-    _doctorController.dispose();
-    _specialtyController.dispose();
-    _hospitalController.dispose();
-    _reasonController.dispose();
-    _notesController.dispose();
-    super.dispose();
   }
 
   void _editReferral(Referral referral) {
@@ -203,6 +199,17 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
   }
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    _doctorController.dispose();
+    _specialtyController.dispose();
+    _hospitalController.dispose();
+    _reasonController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Referrals & Follow-ups')),
@@ -210,14 +217,15 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
               controller: _scrollController,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppTheme.screenPadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Add New Referral',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    style: AppTheme.textTheme.headlineSmall,
                   ),
+
                   const SizedBox(height: 20),
 
                   Form(
@@ -228,6 +236,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                           controller: _doctorController,
                           label: 'Doctor Name',
                         ),
+
                         const SizedBox(height: 16),
 
                         _buildField(
@@ -235,12 +244,14 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                           label: 'Specialty',
                           hint: 'e.g. Cardiologist',
                         ),
+
                         const SizedBox(height: 16),
 
                         _buildField(
                           controller: _hospitalController,
                           label: 'Hospital / Clinic',
                         ),
+
                         const SizedBox(height: 16),
 
                         _buildField(
@@ -248,6 +259,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                           label: 'Reason for Referral',
                           maxLines: 3,
                         ),
+
                         const SizedBox(height: 16),
 
                         _buildDateField(
@@ -255,6 +267,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                           _referralDate,
                           () => _selectDate(true),
                         ),
+
                         const SizedBox(height: 16),
 
                         _buildDateField(
@@ -262,6 +275,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                           _followUpDate,
                           () => _selectDate(false),
                         ),
+
                         const SizedBox(height: 16),
 
                         DropdownButtonFormField<String>(
@@ -286,6 +300,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                             }
                           },
                         ),
+
                         const SizedBox(height: 16),
 
                         _buildField(
@@ -294,6 +309,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                           maxLines: 3,
                           required: false,
                         ),
+
                         const SizedBox(height: 24),
 
                         SizedBox(
@@ -314,17 +330,23 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
 
                   const SizedBox(height: 32),
 
-                  const Text(
+                  Text(
                     'Saved Referrals',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+                    style: AppTheme.textTheme.headlineSmall,
                   ),
+
                   const SizedBox(height: 12),
 
                   if (_referrals.isEmpty)
-                    const Center(
+                    Center(
                       child: Padding(
-                        padding: EdgeInsets.all(20),
-                        child: Text('No referrals added yet.'),
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          'No referrals added yet.',
+                          style: AppTheme.textTheme.bodyLarge?.copyWith(
+                            color: AppTheme.mutedText,
+                          ),
+                        ),
                       ),
                     ),
 
@@ -334,13 +356,14 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                       child: ListTile(
                         title: Text(
                           referral.doctorName,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: AppTheme.textTheme.titleMedium,
                         ),
                         subtitle: Text(
                           '${referral.specialty}\n'
                           '${referral.hospitalName}\n'
                           'Follow-up: ${referral.followUpDate.split('T').first}\n'
                           'Status: ${referral.status}',
+                          style: AppTheme.textTheme.bodySmall,
                         ),
                         isThreeLine: true,
                         trailing: Row(
@@ -350,11 +373,10 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                               icon: const Icon(Icons.edit_outlined),
                               onPressed: () => _editReferral(referral),
                             ),
-
                             IconButton(
                               icon: const Icon(
                                 Icons.delete_outline,
-                                color: Colors.red,
+                                color: AppTheme.alertText,
                               ),
                               onPressed: () => _deleteReferral(referral.id!),
                             ),
@@ -402,7 +424,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
           border: const OutlineInputBorder(),
           suffixIcon: const Icon(Icons.calendar_today),
         ),
-        child: Text(_formatDate(date)),
+        child: Text(_formatDate(date), style: AppTheme.textTheme.bodyMedium),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../database/database_helper.dart';
 import '../../models/handoff.dart';
 
@@ -85,24 +86,27 @@ class _HandoffBuilderScreenState extends State<HandoffBuilderScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppTheme.screenPadding),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Prepare Patient Handoff',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppTheme.textTheme.headlineSmall,
                     ),
+
                     const SizedBox(height: 8),
-                    const Text(
+
+                    Text(
                       'Create a medical summary to share '
                       'with another healthcare professional.',
+                      style: AppTheme.textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.mutedText,
+                      ),
                     ),
+
                     const SizedBox(height: 24),
 
                     TextFormField(
