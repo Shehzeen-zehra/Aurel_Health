@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../database/database_helper.dart';
 import '../../models/handoff.dart';
 import 'handoff_preview_screen.dart';
@@ -44,13 +45,42 @@ class _HandoffListScreenState extends State<HandoffListScreen> {
           }
 
           if (snapshot.hasError) {
-            return const Center(child: Text('Unable to load handoffs.'));
+            return Center(
+              child: Text(
+                'Unable to load handoffs.',
+                style: AppTheme.textTheme.bodyLarge?.copyWith(
+                  color: AppTheme.alertText,
+                ),
+              ),
+            );
           }
 
           final handoffMaps = snapshot.data ?? [];
 
           if (handoffMaps.isEmpty) {
-            return const Center(child: Text('No medical handoffs saved yet.'));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.folder_open_outlined,
+                      size: 55,
+                      color: AppTheme.primaryLight,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No medical handoffs saved yet.',
+                      style: AppTheme.textTheme.bodyLarge?.copyWith(
+                        color: AppTheme.mutedText,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
 
           final handoffs = handoffMaps
@@ -58,15 +88,19 @@ class _HandoffListScreenState extends State<HandoffListScreen> {
               .toList();
 
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppTheme.screenPadding),
             itemCount: handoffs.length,
             itemBuilder: (context, index) {
               final handoff = handoffs[index];
 
               return Card(
                 margin: const EdgeInsets.only(bottom: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                  side: const BorderSide(color: AppTheme.lavender),
+                ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -81,30 +115,57 @@ class _HandoffListScreenState extends State<HandoffListScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          handoff.title,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: AppTheme.lavender,
+                              child: const Icon(
+                                Icons.medical_information_outlined,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                handoff.title,
+                                style: AppTheme.textTheme.titleMedium,
+                              ),
+                            ),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 16,
+                              color: AppTheme.primaryLight,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 8),
+
+                        const SizedBox(height: 12),
+
                         Text(
                           'Created: ${_formatDate(handoff.createdDate)}',
-                          style: TextStyle(color: Colors.grey[600]),
+                          style: AppTheme.textTheme.bodySmall?.copyWith(
+                            color: AppTheme.mutedText,
+                          ),
                         ),
+
                         const SizedBox(height: 12),
+
                         Text(
                           handoff.summary,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
+                          style: AppTheme.textTheme.bodyMedium,
                         ),
+
                         if (handoff.additionalNotes.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(
-                            'Additional notes: ${handoff.additionalNotes}',
+                            'Additional Notes: ${handoff.additionalNotes}',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
+                            style: AppTheme.textTheme.bodySmall?.copyWith(
+                              color: AppTheme.mutedText,
+                            ),
                           ),
                         ],
                       ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../models/handoff.dart';
 
 class HandoffPreviewScreen extends StatelessWidget {
@@ -20,74 +21,90 @@ class HandoffPreviewScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Handoff Details')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppTheme.screenPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
-              Icons.medical_information_outlined,
-              size: 45,
-              color: Color(0xFF245B4A),
+            Center(
+              child: CircleAvatar(
+                radius: 35,
+                backgroundColor: AppTheme.lavender,
+                child: const Icon(
+                  Icons.medical_information_outlined,
+                  size: 38,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
             ),
 
             const SizedBox(height: 20),
 
-            Text(
-              handoff.title,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            Center(
+              child: Text(
+                handoff.title,
+                textAlign: TextAlign.center,
+                style: AppTheme.textTheme.headlineSmall,
+              ),
             ),
 
             const SizedBox(height: 8),
 
-            Text(
-              'Created on ${_formatDate(handoff.createdDate)}',
-              style: TextStyle(color: Colors.grey[600]),
+            Center(
+              child: Text(
+                'Created on ${_formatDate(handoff.createdDate)}',
+                style: AppTheme.textTheme.bodySmall?.copyWith(
+                  color: AppTheme.mutedText,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 32),
+
+            Text('Medical Summary', style: AppTheme.textTheme.titleLarge),
+
+            const SizedBox(height: 12),
+
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppTheme.lavender,
+                borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+              ),
+              child: Text(
+                handoff.summary,
+                style: AppTheme.textTheme.bodyLarge?.copyWith(
+                  height: 1.6,
+                  color: AppTheme.textColor,
+                ),
+              ),
             ),
 
             const SizedBox(height: 28),
 
-            const Text(
-              'Medical Summary',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
+            Text('Additional Notes', style: AppTheme.textTheme.titleLarge),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color(0xFFDCEBE3),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                handoff.summary,
-                style: const TextStyle(fontSize: 15, height: 1.6),
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            const Text(
-              'Additional Notes',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF7F9F7),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFDCEBE3)),
+                color: AppTheme.white,
+                borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                border: Border.all(color: AppTheme.lavender),
+                boxShadow: AppTheme.softShadow,
               ),
               child: Text(
                 handoff.additionalNotes.isEmpty
                     ? 'No additional notes provided.'
                     : handoff.additionalNotes,
-                style: const TextStyle(fontSize: 15, height: 1.6),
+                style: AppTheme.textTheme.bodyLarge?.copyWith(
+                  height: 1.6,
+                  color: handoff.additionalNotes.isEmpty
+                      ? AppTheme.mutedText
+                      : AppTheme.textColor,
+                ),
               ),
             ),
           ],

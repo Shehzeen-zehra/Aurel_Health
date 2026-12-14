@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -11,8 +13,11 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
+        title: Text(title, style: AppTheme.textTheme.titleLarge),
+        content: Text(
+          message,
+          style: AppTheme.textTheme.bodyMedium?.copyWith(height: 1.5),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -27,18 +32,13 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Settings',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text('Settings', style: AppTheme.textTheme.titleLarge),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppTheme.screenPadding),
         children: [
-          const Text(
-            'General',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          Text('General', style: AppTheme.textTheme.titleLarge),
+
           const SizedBox(height: 12),
 
           _SettingsTile(
@@ -58,10 +58,8 @@ class SettingsScreen extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          const Text(
-            'Privacy & Data',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          Text('Privacy & Data', style: AppTheme.textTheme.titleLarge),
+
           const SizedBox(height: 12),
 
           _SettingsTile(
@@ -99,10 +97,8 @@ class SettingsScreen extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          const Text(
-            'Support',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          Text('Support', style: AppTheme.textTheme.titleLarge),
+
           const SizedBox(height: 12),
 
           _SettingsTile(
@@ -120,23 +116,26 @@ class SettingsScreen extends StatelessWidget {
 
           const SizedBox(height: 30),
 
-          const Center(
+          Center(
             child: Column(
               children: [
-                Icon(
+                const Icon(
                   Icons.favorite_outline,
-                  color: Color(0xFF245B4A),
+                  color: AppTheme.primaryColor,
                   size: 30,
                 ),
-                SizedBox(height: 8),
-                Text(
-                  'Aurel Health',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
-                SizedBox(height: 4),
+
+                const SizedBox(height: 8),
+
+                Text('Aurel Health', style: AppTheme.textTheme.titleMedium),
+
+                const SizedBox(height: 4),
+
                 Text(
                   'Version 1.0.0',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                  style: AppTheme.textTheme.bodySmall?.copyWith(
+                    color: AppTheme.mutedText,
+                  ),
                 ),
               ],
             ),
@@ -165,11 +164,28 @@ class _SettingsTile extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        side: const BorderSide(color: AppTheme.lavender),
+      ),
       child: ListTile(
-        leading: Icon(icon, color: const Color(0xFF245B4A)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: CircleAvatar(
+          backgroundColor: AppTheme.lavender,
+          child: Icon(icon, color: AppTheme.primaryColor),
+        ),
+        title: Text(title, style: AppTheme.textTheme.titleMedium),
+        subtitle: Text(
+          subtitle,
+          style: AppTheme.textTheme.bodySmall?.copyWith(
+            color: AppTheme.mutedText,
+          ),
+        ),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 16,
+          color: AppTheme.primaryLight,
+        ),
         onTap: onTap,
       ),
     );
