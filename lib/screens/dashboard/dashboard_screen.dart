@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../database/database_helper.dart';
 import '../documents/documents_screen.dart';
 import '../patient/patient_profile_screen.dart';
 import '../medical_history/medical_history_screen.dart';
@@ -12,7 +13,6 @@ import '../handoff/handoff_builder_screen.dart';
 import '../handoff/handoff_list_screen.dart';
 import '../referrals/referrals_screen.dart';
 import '../settings/settings_screen.dart';
-import '../../database/database_helper.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -30,10 +30,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
     'upcomingReferrals': 0,
   };
 
+  String userName = 'there';
+
   @override
   void initState() {
     super.initState();
     _loadDashboardCounts();
+    _loadCurrentUser();
+  }
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+
+    if (hour < 12) return 'morning';
+    if (hour < 17) return 'afternoon';
+    return 'evening';
+  }
+
+  Future<void> _loadCurrentUser() async {
+    final user = await DatabaseHelper.instance.getLoggedInUser();
+
+    if (!mounted) return;
+
+    final name = user?['name']?.toString().trim();
+
+    setState(() {
+      userName = (name == null || name.isEmpty) ? 'there' : name;
+    });
   }
 
   Future<void> _loadDashboardCounts() async {
@@ -52,6 +75,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!mounted) return;
 
     await _loadDashboardCounts();
+    await _loadCurrentUser();
   }
 
   @override
@@ -60,7 +84,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundColor: AppTheme.backgroundColor,
       body: Stack(
         children: [
-          // Soft background color glows.
           Positioned(
             top: -100,
             right: -100,
@@ -119,14 +142,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   const SizedBox(height: 30),
 
-                  // Greeting
+                  // Dynamic greeting
                   Text(
-                    'Good morning, Zainab',
+                    'Good ${_greeting()}, $userName',
                     style: Theme.of(
                       context,
                     ).textTheme.bodyMedium?.copyWith(color: AppTheme.mutedText),
                   ),
+
                   const SizedBox(height: 8),
+
                   Text(
                     'Your health, beautifully organized.',
                     style: Theme.of(context).textTheme.headlineLarge,
@@ -154,6 +179,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     'Health management',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
+
                   const SizedBox(height: 16),
 
                   // Health management grid
@@ -163,7 +189,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 1.12,
+                    childAspectRatio: 0.92,
                     children: [
                       _FeatureCard(
                         title: 'Medical History',
@@ -217,9 +243,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     'Medical handoff',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
+
                   const SizedBox(height: 14),
 
-                  // Handoff card
                   _HandoffCard(
                     onTap: () =>
                         _navigate(context, const HandoffBuilderScreen()),
@@ -250,7 +276,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
 
-      // Floating bottom navigation
+      // Bottom navigation
       bottomNavigationBar: _BottomNavigation(
         onTap: (index) {
           switch (index) {
@@ -317,7 +343,7 @@ class _CircleAction extends StatelessWidget {
   }
 }
 
-// Hero profile completion card
+// Hero card
 class _HeroCard extends StatelessWidget {
   final VoidCallback onComplete;
 
@@ -327,7 +353,7 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         gradient: const LinearGradient(
@@ -367,77 +393,33 @@ class _HeroCard extends StatelessWidget {
               ),
             ),
           ),
-
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  SizedBox(
-                    width: 85,
-                    height: 85,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox.expand(
-                          child: CircularProgressIndicator(
-                            value: 0.8,
-                            strokeWidth: 7,
-                            backgroundColor: Colors.white24,
-                            valueColor: const AlwaysStoppedAnimation(
-                              AppTheme.coral,
-                            ),
-                            strokeCap: StrokeCap.round,
-                          ),
-                        ),
-                        const Text(
-                          '80%',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 17),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Profile almost complete',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        SizedBox(height: 7),
-                        Text(
-                          'Add an emergency contact to finish.',
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              const Icon(
+                Icons.health_and_safety_outlined,
+                color: Colors.white,
+                size: 38,
               ),
-
-              const SizedBox(height: 20),
-
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: const [
-                  _GlassPill(text: 'Blood group B+'),
-                  _GlassPill(text: 'Allergy: Penicillin'),
-                ],
+              const SizedBox(height: 16),
+              const Text(
+                'Your health profile',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-
+              const SizedBox(height: 8),
+              const Text(
+                'Keep your personal and medical information up to date in one place.',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
               const SizedBox(height: 20),
-
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -450,38 +432,12 @@ class _HeroCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: const Text('Complete profile'),
+                  child: const Text('View your profile'),
                 ),
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _GlassPill extends StatelessWidget {
-  final String text;
-
-  const _GlassPill({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-        ),
       ),
     );
   }
@@ -556,7 +512,7 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-// Reusable health feature tile
+// Reusable health feature card
 class _FeatureCard extends StatelessWidget {
   final String title;
   final String count;
@@ -577,90 +533,96 @@ class _FeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(23),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(23),
+        borderRadius: BorderRadius.circular(22),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 43,
-                height: 43,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: AppTheme.primaryColor, size: 23),
-              ),
-              if (wide) ...[
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: AppTheme.midnight,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        count,
-                        style: const TextStyle(
-                          color: AppTheme.mutedText,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  color: AppTheme.midnight,
-                ),
-              ] else ...[
-                const Spacer(),
-                const SizedBox.shrink(),
-              ],
-              if (!wide)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppTheme.midnight,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        count,
-                        style: const TextStyle(
-                          color: AppTheme.mutedText,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: color.withValues(alpha: 0.45)),
+            boxShadow: AppTheme.softShadow,
           ),
+          child: wide
+              ? Row(
+                  children: [
+                    _iconBox(),
+                    const SizedBox(width: 15),
+                    Expanded(child: _cardText()),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        _iconBox(),
+                        const Spacer(),
+                        Icon(
+                          Icons.arrow_outward_rounded,
+                          color: AppTheme.mutedText.withValues(alpha: 0.7),
+                          size: 19,
+                        ),
+                      ],
+                    ),
+                    _cardText(),
+                  ],
+                ),
         ),
       ),
+    );
+  }
+
+  Widget _iconBox() {
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Icon(icon, color: AppTheme.primaryColor, size: 24),
+    );
+  }
+
+  Widget _cardText() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          softWrap: true,
+          style: const TextStyle(
+            color: AppTheme.midnight,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            height: 1.3,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          count,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppTheme.mutedText,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -698,7 +660,11 @@ class _HandoffCard extends StatelessWidget {
                     SizedBox(height: 8),
                     Text(
                       'Prepare your information for your doctor in a few taps.',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
