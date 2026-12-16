@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../database/database_helper.dart';
+import '../auth/login_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -26,6 +28,48 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Logout', style: AppTheme.textTheme.titleLarge),
+        content: const Text(
+          'Are you sure you want to log out of Aurel Health?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout != true || !context.mounted) return;
+
+    try {
+      await DatabaseHelper.instance.logoutUser();
+
+      if (!context.mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Logout failed: $e')));
+    }
   }
 
   @override
@@ -112,6 +156,19 @@ class SettingsScreen extends StatelessWidget {
                   'Aurel Health is an academic project. '
                   'Support contact details are not configured yet.',
             ),
+          ),
+
+          const SizedBox(height: 24),
+
+          Text('Account', style: AppTheme.textTheme.titleLarge),
+
+          const SizedBox(height: 12),
+
+          _SettingsTile(
+            icon: Icons.logout,
+            title: 'Logout',
+            subtitle: 'Sign out of your Aurel Health account',
+            onTap: () => _logout(context),
           ),
 
           const SizedBox(height: 30),

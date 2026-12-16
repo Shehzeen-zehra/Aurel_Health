@@ -24,8 +24,9 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: _createDB,
+
       onUpgrade: _onUpgrade,
     );
   }
@@ -54,6 +55,25 @@ class DatabaseHelper {
 
     await _createHandoffsTable(db);
     await _createReferralsTable(db);
+    await _createUsersTable(db);
+    await _createSessionTable(db);
+    await _addUserIdColumns(db);
+  }
+
+  Future<void> _addUserIdColumns(Database db) async {
+    final tables = [
+      'patients',
+      'medical_events',
+      'medications',
+      'investigations',
+      'documents',
+      'handoffs',
+      'referrals',
+    ];
+
+    for (final table in tables) {
+      await db.execute('ALTER TABLE $table ADD COLUMN userId INTEGER');
+    }
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -76,6 +96,11 @@ class DatabaseHelper {
     }
     if (oldVersion < 8) {
       await _createReferralsTable(db);
+    }
+    if (oldVersion < 9) {
+      await _createUsersTable(db);
+      await _createSessionTable(db);
+      await _addUserIdColumns(db);
     }
   }
 
@@ -174,272 +199,462 @@ class DatabaseHelper {
   ''');
   }
 
-  // Insert a new patient
-  Future<int> insertPatient(Map<String, dynamic> patient) async {
-    final db = await instance.database;
+  Future<void> _createUsersTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      passwordHash TEXT NOT NULL,
+      passwordSalt TEXT NOT NULL,
+      createdAt TEXT NOT NULL
+    )
+  ''');
+  }
 
-    return await db.insert('patients', patient);
+  Future<void> _createSessionTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS user_session (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      userId INTEGER NOT NULL
+    )
+  ''');
+  }
+
+  // Insert a new patient
+
+  // Register a new account and automatically log it in.
+  Future<int> registerUser({
+    required String name,
+    required String email,
+    required String passwordHash,
+    required String passwordSalt,
+  }) async {
+    final db = await database;
+
+    return await db.transaction((txn) async {
+      final existingUsers = await txn.query('users');
+
+      final userId = await txn.insert('users', {
+        'name': name.trim(),
+        'email': email.trim().toLowerCase(),
+        'passwordHash': passwordHash,
+        'passwordSalt': passwordSalt,
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+
+      // Assign existing records to the first registered account.
+      if (existingUsers.isEmpty) {
+        final tables = [
+          'patients',
+          'medical_events',
+          'medications',
+          'investigations',
+          'documents',
+          'handoffs',
+          'referrals',
+        ];
+
+        for (final table in tables) {
+          await txn.update(table, {'userId': userId}, where: 'userId IS NULL');
+        }
+      }
+
+      await txn.insert('user_session', {
+        'id': 1,
+        'userId': userId,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      return userId;
+    });
+  }
+
+  // Find an account using its email.
+  Future<Map<String, dynamic>?> getUserByEmail(String email) async {
+    final db = await database;
+
+    final result = await db.query(
+      'users',
+      where: 'LOWER(email) = ?',
+      whereArgs: [email.trim().toLowerCase()],
+      limit: 1,
+    );
+
+    return result.isEmpty ? null : result.first;
+  }
+
+  // Save the currently logged-in account.
+  Future<void> saveUserSession(int userId) async {
+    final db = await database;
+
+    await db.insert('user_session', {
+      'id': 1,
+      'userId': userId,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  // Get the currently logged-in user.
+  Future<Map<String, dynamic>?> getLoggedInUser() async {
+    final db = await database;
+
+    final result = await db.rawQuery('''
+      SELECT users.*
+      FROM users
+      INNER JOIN user_session
+      ON users.id = user_session.userId
+      WHERE user_session.id = 1
+      LIMIT 1
+    ''');
+
+    return result.isEmpty ? null : result.first;
+  }
+
+  // Get the current account ID.
+  Future<int?> getCurrentUserId() async {
+    final user = await getLoggedInUser();
+    return user?['id'] as int?;
+  }
+
+  // Require a logged-in user before accessing medical records.
+  Future<int> _requireCurrentUserId() async {
+    final userId = await getCurrentUserId();
+
+    if (userId == null) {
+      throw StateError('No user is currently logged in.');
+    }
+
+    return userId;
+  }
+
+  // Log out the current account.
+  Future<void> logoutUser() async {
+    final db = await database;
+
+    await db.delete('user_session', where: 'id = ?', whereArgs: [1]);
+  }
+
+  Future<int> insertPatient(Map<String, dynamic> patient) async {
+    final db = await database;
+    final userId = await _requireCurrentUserId();
+
+    return await db.insert('patients', {...patient, 'userId': userId});
   }
 
   // Retrieve patient by ID
   Future<Map<String, dynamic>?> getPatient(int id) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    final result = await db.query('patients', where: 'id = ?', whereArgs: [id]);
+    final result = await db.query(
+      'patients',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
+    );
 
-    if (result.isNotEmpty) {
-      return result.first;
-    }
-
-    return null;
+    return result.isNotEmpty ? result.first : null;
   }
 
   // Update existing patient
   Future<int> updatePatient(int id, Map<String, dynamic> patient) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.update(
       'patients',
-      patient,
-      where: 'id = ?',
-      whereArgs: [id],
+      {...patient, 'userId': userId},
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
     );
   }
 
   // Retrieve the latest patient
   Future<Map<String, dynamic>?> getLatestPatient() async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    final result = await db.query('patients', orderBy: 'id DESC', limit: 1);
+    final result = await db.query(
+      'patients',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'id DESC',
+      limit: 1,
+    );
 
-    if (result.isNotEmpty) {
-      return result.first;
-    }
-
-    return null;
+    return result.isNotEmpty ? result.first : null;
   }
 
   // Insert a new medical event
   Future<int> insertMedicalEvent(Map<String, dynamic> event) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.insert('medical_events', event);
+    return await db.insert('medical_events', {...event, 'userId': userId});
   }
 
-  // Retrieve medical events, newest first
+  // Retrieve medical events
   Future<List<Map<String, dynamic>>> getMedicalEvents({int? patientId}) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.query(
       'medical_events',
-      where: patientId != null ? 'patientId = ?' : null,
-      whereArgs: patientId != null ? [patientId] : null,
+      where: patientId != null ? 'userId = ? AND patientId = ?' : 'userId = ?',
+      whereArgs: patientId != null ? [userId, patientId] : [userId],
       orderBy: 'eventDate DESC, id DESC',
     );
   }
 
-  // Update an existing medical event
+  // Update a medical event
   Future<int> updateMedicalEvent(int id, Map<String, dynamic> event) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.update(
       'medical_events',
-      event,
-      where: 'id = ?',
-      whereArgs: [id],
+      {...event, 'userId': userId},
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
     );
   }
 
   // Delete a medical event
   Future<int> deleteMedicalEvent(int id) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.delete('medical_events', where: 'id = ?', whereArgs: [id]);
+    return await db.delete(
+      'medical_events',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
+    );
   }
 
-  // Insert a new medication.
+  // Insert a medication
   Future<int> insertMedication(Map<String, dynamic> medication) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.insert('medications', medication);
+    return await db.insert('medications', {...medication, 'userId': userId});
   }
 
-  // Retrieve medications, newest first.
+  // Retrieve medications
   Future<List<Map<String, dynamic>>> getMedications({int? patientId}) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.query(
       'medications',
-      where: patientId != null ? 'patientId = ?' : null,
-      whereArgs: patientId != null ? [patientId] : null,
+      where: patientId != null ? 'userId = ? AND patientId = ?' : 'userId = ?',
+      whereArgs: patientId != null ? [userId, patientId] : [userId],
       orderBy: 'id DESC',
     );
   }
 
-  // Update an existing medication.
+  // Update a medication
   Future<int> updateMedication(int id, Map<String, dynamic> medication) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.update(
       'medications',
-      medication,
-      where: 'id = ?',
-      whereArgs: [id],
+      {...medication, 'userId': userId},
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
     );
   }
 
-  // Delete a medication.
+  // Delete a medication
   Future<int> deleteMedication(int id) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.delete('medications', where: 'id = ?', whereArgs: [id]);
+    return await db.delete(
+      'medications',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
+    );
   }
 
-  // Insert a new investigation.
+  // Insert a new investigation
   Future<int> insertInvestigation(Map<String, dynamic> investigation) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.insert('investigations', investigation);
+    return await db.insert('investigations', {
+      ...investigation,
+      'userId': userId,
+    });
   }
 
-  // Retrieve investigations, newest first.
+  // Get investigations
   Future<List<Map<String, dynamic>>> getInvestigations({int? patientId}) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.query(
       'investigations',
-      where: patientId != null ? 'patientId = ?' : null,
-      whereArgs: patientId != null ? [patientId] : null,
+      where: patientId != null ? 'userId = ? AND patientId = ?' : 'userId = ?',
+      whereArgs: patientId != null ? [userId, patientId] : [userId],
       orderBy: 'investigationDate DESC, id DESC',
     );
   }
 
-  // Update an existing investigation.
+  // Update investigation
   Future<int> updateInvestigation(
     int id,
     Map<String, dynamic> investigation,
   ) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.update(
       'investigations',
-      investigation,
-      where: 'id = ?',
-      whereArgs: [id],
+      {...investigation, 'userId': userId},
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
     );
   }
 
-  // Delete an investigation.
+  // Delete investigation
   Future<int> deleteInvestigation(int id) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.delete('investigations', where: 'id = ?', whereArgs: [id]);
+    return await db.delete(
+      'investigations',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
+    );
   }
 
-  // Insert a new document.
+  // Insert a new document
   Future<int> insertDocument(Map<String, dynamic> document) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.insert('documents', document);
+    return await db.insert('documents', {...document, 'userId': userId});
   }
 
-  // Retrieve documents, newest first.
+  // Get documents
   Future<List<Map<String, dynamic>>> getDocuments({int? patientId}) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.query(
       'documents',
-      where: patientId != null ? 'patientId = ?' : null,
-      whereArgs: patientId != null ? [patientId] : null,
+      where: patientId != null ? 'userId = ? AND patientId = ?' : 'userId = ?',
+      whereArgs: patientId != null ? [userId, patientId] : [userId],
       orderBy: 'uploadDate DESC, id DESC',
     );
   }
 
-  // Delete a document.
+  // Delete document
   Future<int> deleteDocument(int id) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.delete('documents', where: 'id = ?', whereArgs: [id]);
+    return await db.delete(
+      'documents',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
+    );
   }
 
-  // Insert a new handoff.
+  // Insert a new handoff
   Future<int> insertHandoff(Map<String, dynamic> handoff) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.insert('handoffs', handoff);
+    return await db.insert('handoffs', {...handoff, 'userId': userId});
   }
 
-  // Retrieve handoffs, newest first.
+  // Get handoffs
   Future<List<Map<String, dynamic>>> getHandoffs({int? patientId}) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.query(
       'handoffs',
-      where: patientId != null ? 'patientId = ?' : null,
-      whereArgs: patientId != null ? [patientId] : null,
+      where: patientId != null ? 'userId = ? AND patientId = ?' : 'userId = ?',
+      whereArgs: patientId != null ? [userId, patientId] : [userId],
       orderBy: 'createdDate DESC, id DESC',
     );
   }
 
-  // Update an existing handoff.
+  // Update handoff
   Future<int> updateHandoff(int id, Map<String, dynamic> handoff) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.update(
       'handoffs',
-      handoff,
-      where: 'id = ?',
-      whereArgs: [id],
+      {...handoff, 'userId': userId},
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
     );
   }
 
-  // Delete a handoff.
+  // Delete handoff
   Future<int> deleteHandoff(int id) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.delete('handoffs', where: 'id = ?', whereArgs: [id]);
+    return await db.delete(
+      'handoffs',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
+    );
   }
 
   // Insert a new referral
   Future<int> insertReferral(Map<String, dynamic> referral) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.insert('referrals', referral);
+    return await db.insert('referrals', {...referral, 'userId': userId});
   }
 
-  // Get all referrals or referrals for a specific patient
+  // Get referrals
   Future<List<Map<String, dynamic>>> getReferrals({int? patientId}) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.query(
       'referrals',
-      where: patientId != null ? 'patientId = ?' : null,
-      whereArgs: patientId != null ? [patientId] : null,
-      orderBy: 'followUpDate ASC, id DESC',
+      where: patientId != null ? 'userId = ? AND patientId = ?' : 'userId = ?',
+      whereArgs: patientId != null ? [userId, patientId] : [userId],
+      orderBy: 'referralDate DESC, id DESC',
     );
   }
 
-  // Update an existing referral
+  // Update referral
   Future<int> updateReferral(int id, Map<String, dynamic> referral) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
     return await db.update(
       'referrals',
-      referral,
-      where: 'id = ?',
-      whereArgs: [id],
+      {...referral, 'userId': userId},
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
     );
   }
 
-  // Delete a referral
+  // Delete referral
   Future<int> deleteReferral(int id) async {
-    final db = await instance.database;
+    final db = await database;
+    final userId = await _requireCurrentUserId();
 
-    return await db.delete('referrals', where: 'id = ?', whereArgs: [id]);
+    return await db.delete(
+      'referrals',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, userId],
+    );
   }
 
   Future<Map<String, int>> getDashboardCounts() async {
     final db = await database;
+    final userId = await _requireCurrentUserId();
 
     // Today's date in YYYY-MM-DD format.
     final now = DateTime.now();
@@ -448,43 +663,49 @@ class DatabaseHelper {
         '${now.month.toString().padLeft(2, '0')}-'
         '${now.day.toString().padLeft(2, '0')}';
 
-    // Count all saved medical history entries.
+    // Count medical history entries.
     final historyResult = await db.rawQuery(
-      'SELECT COUNT(*) AS total FROM medical_events',
+      'SELECT COUNT(*) AS total FROM medical_events WHERE userId = ?',
+      [userId],
     );
 
-    // Count medications that are active today.
+    // Count active medications.
     final medicationResult = await db.rawQuery(
       '''
     SELECT COUNT(*) AS total
     FROM medications
-    WHERE date(startDate) <= date(?)
-      AND date(endDate) >= date(?)
+    WHERE userId = ?
+      AND date(startDate) <= date(?)
+      AND (endDate IS NULL OR date(endDate) >= date(?))
     ''',
-      [today, today],
+      [userId, today, today],
     );
 
-    // Count all saved investigations.
+    // Count investigations.
     final investigationResult = await db.rawQuery(
-      'SELECT COUNT(*) AS total FROM investigations',
+      'SELECT COUNT(*) AS total FROM investigations WHERE userId = ?',
+      [userId],
     );
 
-    // Count all uploaded documents.
+    // Count documents.
     final documentResult = await db.rawQuery(
-      'SELECT COUNT(*) AS total FROM documents',
+      'SELECT COUNT(*) AS total FROM documents WHERE userId = ?',
+      [userId],
     );
 
-    // Find the latest patient.
+    // Find this user's latest patient.
     final patientResult = await db.query(
       'patients',
       columns: ['id'],
+      where: 'userId = ?',
+      whereArgs: [userId],
       orderBy: 'id DESC',
       limit: 1,
     );
 
     int upcomingReferrals = 0;
 
-    // Count pending follow-ups for the latest patient.
+    // Count pending follow-ups for this user's latest patient.
     if (patientResult.isNotEmpty) {
       final patientId = patientResult.first['id'] as int;
 
@@ -492,11 +713,12 @@ class DatabaseHelper {
         '''
       SELECT COUNT(*) AS total
       FROM referrals
-      WHERE patientId = ?
+      WHERE userId = ?
+        AND patientId = ?
         AND status = 'Pending'
         AND date(followUpDate) >= date(?)
       ''',
-        [patientId, today],
+        [userId, patientId, today],
       );
 
       upcomingReferrals = referralResult.first['total'] as int;
